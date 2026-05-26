@@ -1,0 +1,53 @@
+# MJS Protocol Makefile
+CC = gcc
+CFLAGS = -Wall -Wextra -O2 -I./include -I./src
+LDFLAGS = -lm
+
+# Directories
+SRC_DIR = src
+INCLUDE_DIR = include
+BUILD_DIR = build
+BIN_DIR = bin
+LIB_DIR = lib
+
+# Source files
+PROTOCOL_SRCS = $(SRC_DIR)/mjs_protocol.c \
+                $(SRC_DIR)/mjs_crypto.c \
+                $(SRC_DIR)/mjs_checksum.c \
+                $(SRC_DIR)/mjs_utils.c
+
+PROTOCOL_OBJS = $(PROTOCOL_SRCS:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.o)
+
+# Targets
+.PHONY: all clean test examples benchmark
+
+all: $(LIB_DIR)/libmjs.a $(BIN_DIR)/test_protocol
+
+# Static library
+$(LIB_DIR)/libmjs.a: $(PROTOCOL_OBJS)
+	@mkdir -p $(LIB_DIR)
+	ar rcs $@ $^
+
+# Object files
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# Test executable
+$(BIN_DIR)/test_protocol: tests/test_protocol.c $(LIB_DIR)/libmjs.a
+	@mkdir -p $(BIN_DIR)
+	$(CC) $(CFLAGS) $< -L$(LIB_DIR) -lmjs $(LDFLAGS) -o $@
+
+# Run tests
+test: $(BIN_DIR)/test_protocol
+	@./$(BIN_DIR)/test_protocol
+
+# Clean
+clean:
+	rm -rf $(BUILD_DIR) $(LIB_DIR) $(BIN_DIR)
+
+# Install (to /usr/local)
+install: $(LIB_DIR)/libmjs.a
+	sudo cp $(LIB_DIR)/libmjs.a /usr/local/lib/
+	sudo cp -r include/mjs /usr/local/include/ 2>/dev/null || true
+	sudo cp src/mjs_*.h /usr/local/include/ 2>/dev/null || true
